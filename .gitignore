@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.data/
+.env
+.env.local
+.env*.local
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+# never commit source documents (may contain real contacts/agreements)
+*.xlsx
+*.docx
+*.pdf
+CR_Tenure/
+.claude/
