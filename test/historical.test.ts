@@ -37,7 +37,8 @@ test('copilot tools: historical is read-only; live tools compute and never write
   for (const tool of ['get_overview', 'get_diagnosis', 'get_recent_changes', 'get_action_queue']) assert.ok(!(await runTool(ctx, tool, {})).error, tool);
   const count = async () => (await db.q('select count(*)::int as n from tasks'))[0].n;
   const n = await count();
-  await runTool(ctx, 'propose_task', { title: 'Discuss instalment', deal_id: 'D001', owner_id: 'head-1', due_date: '2026-12-01', reason: 'test' });
+  await runTool(ctx, 'propose_task', { title: 'Discuss instalment', deal_id: 'D001', owner_id: 'head-1', due_date: '2026-12-01', reason: 'move ₹5L (500000 rupees) earlier' });
+  assert.equal(ctx.proposals[0].reason, 'move ₹5L earlier');
   assert.equal(await count(), n);
   assert.equal(ctx.proposals.length, 1);
   await db.close();

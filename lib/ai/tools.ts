@@ -187,11 +187,13 @@ export async function runTool(ctx: ToolContext, name: string, a: Row): Promise<a
       if (!s.owners.some(o => o.id === ownerId)) return { error: 'Unknown owner_id.' };
       if (a.initiative_id && !s.initiatives.some(i => i.id === a.initiative_id)) return { error: 'Unknown initiative_id.' };
       const due = /^\d{4}-\d{2}-\d{2}$/.test(a.due_date ?? '') ? a.due_date : addDays(s.dataset.as_of, 2);
-      const proposal = { title: String(a.title ?? '').slice(0, 160), type: TASK_TYPES.includes(a.type) ? a.type : 'Follow-up', deal_id: deal?.id ?? null, org_id: orgId, initiative_id: a.initiative_id || deal?.initiative_id || null, owner_id: ownerId, due_date: due, priority: ['High', 'Medium', 'Low'].includes(a.priority) ? a.priority : 'Medium', description: String(a.description || a.reason || '').slice(0, 1000), reason: String(a.reason ?? '').slice(0, 600) };
+      // The model copies money labels such as "₹5L (500000 rupees)" into task text; drop the helper part.
+      const clean = (v: unknown) => String(v ?? '').replace(/ ?\(−?-?\d+ rupees\)/g, '');
+      const proposal = { title: clean(a.title).slice(0, 160), type: TASK_TYPES.includes(a.type) ? a.type : 'Follow-up', deal_id: deal?.id ?? null, org_id: orgId, initiative_id: a.initiative_id || deal?.initiative_id || null, owner_id: ownerId, due_date: due, priority: ['High', 'Medium', 'Low'].includes(a.priority) ? a.priority : 'Medium', description: clean(a.description || a.reason).slice(0, 1000), reason: clean(a.reason).slice(0, 600) };
       const actionId = `AI-${randomUUID().slice(0, 8)}`;
       await insert(ctx.db.q, 'ai_actions', [{ id: actionId, dataset_id: 'techfest', conversation_id: ctx.conversationId, proposal: JSON.stringify(proposal), status: 'proposed' }]);
       ctx.proposals.push({ actionId, ...proposal });
-      return { status: 'PREVIEW ONLY. Not saved. The user must press Confirm. It will change: one new task. It will not change payments, receipts or stages, and sends no message.', actionId };
+      return { status: 'PREVIEW ONLY. Not saved. The user must press Confirm. It will change: one new task. It will not change payments, receipts or stages, and sends no message.', actionId, saved_preview: proposal, note: 'The app shows this preview as a card. Do not restate its title, owner or due date; just say a preview is ready for Confirm.' };
     }
     default: return { error: 'Unknown tool.' };
   }
