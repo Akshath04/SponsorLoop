@@ -95,7 +95,7 @@ export function declarations(dataset: ToolContext['dataset']) {
     { name: 'get_sponsor', description: 'Full history of one brand by name or brand_id.', parameters: obj({ name: S('brand name or id') }, ['name']) },
   ];
   return [
-    { name: 'get_overview', description: 'Money totals (proposed, signed, received, contractual projection, gap), funnel and targets, under the dashboard filters unless overridden.', parameters: obj({ scenario: { type: 'STRING', enum: ['base', 'stretch'] }, lane: S('lane id'), initiative: S('initiative id'), owner: S('owner id'), ignore_dashboard_filters: { type: 'BOOLEAN' } }) },
+    { name: 'get_overview', description: 'Money totals (proposed, signed, received, contractual projection, gap), every sponsor instalment due after festival opening with its total, funnel and targets, under the dashboard filters unless overridden.', parameters: obj({ scenario: { type: 'STRING', enum: ['base', 'stretch'] }, lane: S('lane id'), initiative: S('initiative id'), owner: S('owner id'), ignore_dashboard_filters: { type: 'BOOLEAN' } }) },
     { name: 'get_diagnosis', description: 'Bottlenecks with record ids, 30-day period comparison, weekly trend, the five initiatives with leading KPI, rule result, ranking factors and capacity.', parameters: obj({}) },
     { name: 'query_records', description: 'Filter, group, count and sum live records. Collections: organizations, deals, installments, receipts, invoices, proposals, signatures, approval_questions, interactions, contacts, deliverables, tasks, expenses, owners, targets, decisions, initiatives. Call with limit 1 to discover field names.', parameters: querySchema },
     { name: 'get_sponsor', description: 'Full timeline, deal, payment schedule, receipts, signatures, questions, deliverables, tasks and recorded changes for one sponsor, by name or org id or deal id.', parameters: obj({ name: S('sponsor name, org id or deal id') }, ['name']) },
@@ -111,7 +111,15 @@ export async function runTool(ctx: ToolContext, name: string, a: Row): Promise<a
     const asOf = a.as_of || ctx.asOf;
     if (name === 'get_overview') {
       const v = historicalView(asOf);
-      return { ...v, funnel: v.funnel.map(({ brandIds, ...f }) => f), provenance: undefined };
+      const { cash, inKind, confirmedPartnerships, funnel, provenance, ...rest } = v;
+      // Self-describing names: a model once read the all-partnership count as the cash count.
+      return {
+        ...rest, funnel: funnel.map(({ brandIds, ...f }) => f),
+        confirmed_cash_partnerships: { number_of_cash_partnerships: cash.count, reported_value_inr: cash.value },
+        confirmed_in_kind_partnerships: { number_of_in_kind_partnerships: inKind.count, reported_value_inr: inKind.value },
+        all_confirmed_partnerships_cash_and_in_kind_combined: confirmedPartnerships,
+        combined_cash_and_in_kind_reported_value_inr: cash.value + inKind.value,
+      };
     }
     const data = collections(asOf);
     data.brands = data.brands.map(b => ({ ...b, record: link('brand', b.brand_id, b.brand_name) }));
@@ -135,7 +143,9 @@ export async function runTool(ctx: ToolContext, name: string, a: Row): Promise<a
       const f: m.Filters = { ...(a.ignore_dashboard_filters ? {} : ctx.filters), ...Object.fromEntries(['scenario', 'lane', 'initiative', 'owner'].filter(k => a[k]).map(k => [k, a[k]])) };
       const { awaitingSignature, overdueDeals, atRiskDeals, ...t } = m.totals(s, f);
       const fn = m.funnel(s, f);
-      return { as_of: s.dataset.as_of, festival_opening: s.dataset.festival_opening, data_status: 'SIMULATED scenario', filters_applied: f, totals: t, awaiting_signature: withLinks(awaitingSignature.map(d => d.deal.org_id)), overdue: overdueDeals.map(d => ({ record: link('org', d.org.id, d.org.alias), deal_id: d.deal.id, overdue: d.overdueAmount })), funnel: fn.stages.map(({ orgIds, ...x }) => x), organisations_contacted: fn.contacted,
+      const late = m.scope(s, f).deals.filter(d => d.active).flatMap(d => d.schedule.filter(i => !i.beforeOpening && i.unpaid > 0).map(i => ({ record: link('org', d.org.id, d.org.alias), deal_id: d.deal.id, unpaid: i.unpaid, due_date: i.due_date })));
+      return { as_of: s.dataset.as_of, festival_opening: s.dataset.festival_opening, data_status: 'SIMULATED scenario', filters_applied: f, totals: t,
+        signed_cash_due_after_opening: { total_unpaid: late.reduce((n, x) => n + x.unpaid, 0), instalments: late }, awaiting_signature: withLinks(awaitingSignature.map(d => d.deal.org_id)), overdue: overdueDeals.map(d => ({ record: link('org', d.org.id, d.org.alias), deal_id: d.deal.id, overdue: d.overdueAmount })), funnel: fn.stages.map(({ orgIds, ...x }) => x), organisations_contacted: fn.contacted,
         lanes: s.lanes, owners: s.owners.filter(o => o.role !== 'coordinator'), initiatives: s.initiatives.map(i => ({ id: i.id, name: i.name })),
         definitions: { projection: 'actual receipts + unpaid signed instalments due on or before festival opening. Contractual, not guaranteed.', gap: 'scenario cash target minus projection', receiptGap: 'target minus actually received', projectionExFlagged: 'projection without overdue or not-yet-invoiced amounts', targets: 'base anchors are recalled history; intermediate stages and stretch are assumptions' } };
     }

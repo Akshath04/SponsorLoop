@@ -4,6 +4,7 @@ A cash-first command center for a hypothetical **Techfest IIT Madras** (Chennai)
 
 It keeps four kinds of money apart: **proposed**, **signed** (MoU fully signed), **projected by opening** (contractual schedule) and **actually received**.
 
+- **Live demo:** https://sponsorloop-eta.vercel.app (simulated data; anyone can edit or reset it)
 - [Demo walkthrough](docs/DEMO.md)
 
 ## Quick start
@@ -22,11 +23,15 @@ With no configuration the app uses an embedded Postgres ([PGlite](https://pglite
 
 For the AI analyst, copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (from [Google AI Studio](https://aistudio.google.com/apikey)). Without a key the analyst says it is not configured; it never returns scripted answers. Everything else works.
 
-### Hosting on Supabase and Vercel
+### Hosting
 
-1. Create a Supabase project. Under **Connect**, copy the **Transaction pooler** connection string.
-2. Put it in `.env.local` as `DATABASE_URL` and run `npm run seed`. This creates the tables with row-level security on and no policies, which blocks Supabase's public REST API.
-3. Import this repository in Vercel. Add `DATABASE_URL`, `GEMINI_API_KEY` and optionally `GEMINI_MODEL` as environment variables, then deploy.
+The live demo runs on Vercel with a free **Neon** Postgres database. Any Postgres works.
+
+1. Import the repository in Vercel.
+2. Add a database (Vercel **Storage** → Neon, or any provider) so that `DATABASE_URL` is set. Add `GEMINI_API_KEY`; `GEMINI_MODEL` is optional.
+3. Deploy. On the first request the app creates its tables and loads the simulated scenario. `npm run seed` restores it from your machine.
+
+Row-level security is enabled with no policies, so on Supabase the public REST API cannot read the tables. The production deployment builds from a fork (`Praveen-ghostProtocol/SponsorLoop`), so push to both repositories or sync the fork.
 
 Never commit `.env.local`.
 
@@ -129,22 +134,37 @@ CampusFest mapping: a conversation is a reply or a held meeting; a proposal is a
 
 ## AI analyst
 
-[`lib/ai/gemini.ts`](lib/ai/gemini.ts) calls the Gemini REST API from the server (default `gemini-3.8-flash`). The model can only see data through [`lib/ai/tools.ts`](lib/ai/tools.ts): overview, diagnosis, a generic filter/group/sum query, sponsor record, change log, action queue, a no-save payment what-if, and a task **preview**. Each answer shows the lookups and results it used. It has no tool that edits payments, receipts or stages, or sends messages. On the historical dataset it has read tools only.
+[`lib/ai/gemini.ts`](lib/ai/gemini.ts) calls the Gemini REST API from the server. The default is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as an automatic backup when the first is busy or rate-limited. In testing on 29 Nov 2026, `gemini-3.8-flash` on the free tier returned "high demand" errors and 60-second timeouts. The model can only see data through [`lib/ai/tools.ts`](lib/ai/tools.ts): overview, diagnosis, a generic filter/group/sum query, sponsor record, change log, action queue, a no-save payment what-if, and a task **preview**. Each answer shows the lookups and results it used. It has no tool that edits payments, receipts or stages, or sends messages. On the historical dataset it has read tools only.
+
+**Guards added after live testing found real errors:**
+
+| Seen in testing | Guard |
+|---|---|
+| ₹22.4L written as ₹2.24Cr | Rupee values reach the model pre-formatted; any rupee figure in an answer that is not in the looked-up data gets a visible warning (this also flags the model's own sums, even correct ones) |
+| Claimed task previews that did not exist | The model must correct itself; otherwise the app states that none was created |
+| Links to records that do not exist | Only links present in looked-up data stay clickable |
+| ₹20L of cash attributed to 24 partners instead of 20 | Self-describing field names |
+| "Yes" to a causal question | Prompt requires stating that the data cannot establish causation (instruction only, not enforced in code) |
+
+These reduce errors; they do not eliminate them. The warning checks that a figure exists in the data, not that it is attached to the right label.
 
 Company pitch research uses Google Search grounding. Per Google's model page, grounding is **not in the free tier**, so it needs a paid key. It shows nothing unless the response includes sources, and sends no app records.
 
 ## Testing
 
-`npm test` runs 13 tests: seed totals; the ₹10L → ₹5L + ₹5L case (projection −₹5L, signed and received unchanged); invoices and tasks not becoming money; rejected writes; receipts and refunds; five-signature rule; confirm-only task creation; historical dedupe, totals and no future leakage; tool results; and the analyst loop with the network stubbed.
+`npm test` runs 16 tests: seed totals; the ₹10L → ₹5L + ₹5L case (projection −₹5L, signed and received unchanged); invoices and tasks not becoming money; rejected writes; receipts and refunds; five-signature rule; confirm-only task creation; historical dedupe, totals and no future leakage; tool results; the analyst loop and model fallback with the network stubbed; and the money and link guards.
+
+Against real Gemini on a throwaway database: the five demo questions and three unfamiliar ones, rerun after each fix. Answers vary between runs, so this is spot-checking, not proof.
 
 Also checked by hand in a local production build: the payment split through the UI and after reload, the main edit forms, the over-capacity and overpayment messages, both datasets, and a 375px layout.
 
-**Not yet verified:** answers from a live Gemini model, a hosted Supabase and Vercel deployment, screen-reader behaviour, and a second simultaneous browser session.
+**Not yet verified:** screen-reader behaviour and a second simultaneous browser session.
 
 ## Known limitations
 
 - **No sign-in.** Anyone with the link can edit or reset the simulated scenario. "I am …" labels the actor and is not authentication. Don't enter real data.
-- AI questions are rate-limited per server instance only, and free-tier quotas apply. Model answers can be wrong; check the "Data used" panel. Prompts and retrieved scenario records are sent to Google, whose free tier may use them to improve its products.
+- The free tier allowed 15 model requests per minute for the default model in testing, and one question uses several, so rapid questioning can hit the limit. App rate limiting is per server instance only.
+- Lite models are less careful than larger ones. Model answers can be wrong; check the "Data used" panel. Prompts and retrieved scenario records are sent to Google, whose free tier may use them to improve its products.
 - The clock is fixed at the scenario's as-of date.
 - The projection trend applies today's saved schedules to past weeks; schedules are not versioned for point-in-time replay (the change log keeps before and after values).
 - No head-hours are recorded; workload counts open items.
@@ -154,4 +174,4 @@ Also checked by hand in a local production build: the payment split through the 
 
 ## Tools used
 
-Next.js, React and TypeScript; Postgres (Supabase when hosted, PGlite locally) through `postgres`; plain CSS and hand-written SVG charts; Gemini API. The visual system (type, colour tokens, density, money treatments) came from a **Google Stitch** design generated for this project; the screens were implemented from its tokens, not exported markup. Planning used ChatGPT; implementation used Claude Code.
+Next.js, React and TypeScript; Postgres (Neon when hosted, PGlite locally) through `postgres`; Vercel hosting; plain CSS and hand-written SVG charts; Gemini API. The visual system (type, colour tokens, density, money treatments) came from a **Google Stitch** design generated for this project; the screens were implemented from its tokens, not exported markup. Planning used ChatGPT; implementation used Claude Code.

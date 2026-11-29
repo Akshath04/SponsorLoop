@@ -7,7 +7,7 @@ import type { Filters } from '../../lib/metrics.ts';
 import { Markdown, Chip, Form, ownerName, ownerOptions, orgName } from './kit.tsx';
 
 export type Proposal = { actionId: string; title: string; type: string; deal_id: string | null; org_id: string | null; initiative_id: string | null; owner_id: string; due_date: string; priority: string; description: string; reason: string; state?: string };
-export type Message = { role: 'user' | 'assistant'; text: string; used?: { tool: string; args: unknown; result: unknown }[]; proposals?: Proposal[]; error?: boolean; model?: string };
+export type Message = { role: 'user' | 'assistant'; text: string; used?: { tool: string; args: unknown; result: unknown }[]; proposals?: Proposal[]; error?: boolean; model?: string; unverified?: string[] };
 export type Thread = { id: string; messages: Message[] };
 
 type Props = {
@@ -43,7 +43,7 @@ export default function Assistant(p: Props) {
     try {
       const res = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dataset: p.dataset, asOf: p.asOf, filters: p.filters, viewing: p.viewing, conversationId: p.thread.id, messages: history.filter(m => !m.error).map(m => ({ role: m.role, text: m.text })) }) });
       const data = await res.json();
-      const reply: Message = res.ok ? { role: 'assistant', text: data.text, used: data.used, proposals: data.proposals, model: data.model } : { role: 'assistant', text: data.error, error: true };
+      const reply: Message = res.ok ? { role: 'assistant', text: data.text, used: data.used, proposals: data.proposals, model: data.model, unverified: data.unverified } :{ role: 'assistant', text: data.error, error: true };
       p.setThread(t => ({ id: data.conversationId ?? t.id, messages: [...history, reply] }));
     } catch {
       p.setThread(t => ({ ...t, messages: [...history, { role: 'assistant', text: 'Could not reach the server. No data was changed.', error: true }] }));
@@ -72,7 +72,8 @@ export default function Assistant(p: Props) {
           {p.thread.messages.map((m, i) => (
             <div key={i} className={m.error ? 'banner risk' : `msg ${m.role}`}>
               {m.role === 'user' ? m.text : <Markdown text={m.text} onRecord={p.onRecord} />}
-              {m.used && m.used.length > 0 && <details className="small" style={{ marginTop: 6 }}><summary>Data used: {m.used.length} lookup{m.used.length > 1 ? 's' : ''} · {m.model}</summary>{m.used.map((u, j) => <details key={j}><summary className="num">{u.tool}({JSON.stringify(u.args).slice(0, 90)})</summary><pre>{JSON.stringify(u.result, null, 1).slice(0, 6000)}</pre></details>)}</details>}
+              {!!m.unverified?.length && <div className="banner risk small" role="alert" style={{ marginTop: 6 }}>▲ Check before using: {m.unverified.join(', ')} {m.unverified.length > 1 ? 'do' : 'does'} not appear in the looked-up data. It may be the model’s own arithmetic or an error.</div>}
+              {m.used && m.used.length > 0 &&<details className="small" style={{ marginTop: 6 }}><summary>Data used: {m.used.length} lookup{m.used.length > 1 ? 's' : ''} · {m.model}</summary>{m.used.map((u, j) => <details key={j}><summary className="num">{u.tool}({JSON.stringify(u.args).slice(0, 90)})</summary><pre>{JSON.stringify(u.result, null, 1).slice(0, 6000)}</pre></details>)}</details>}
               {m.proposals?.map(x => <ProposalCard key={x.actionId} x={x} s={p.s} act={p.act} onState={st => patchProposal(x.actionId, st)} />)}
             </div>
           ))}
