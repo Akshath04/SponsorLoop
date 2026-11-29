@@ -37,6 +37,8 @@ test('copilot tools: historical is read-only; live tools compute and never write
   const unsigned = await runTool(ctx, 'query_records', { collection: 'signatures', where: [{ field: 'signed', op: 'eq', value: 'false' }], distinct_field: 'sponsor' });
   const waiting = totals(await loadSnapshot(db.q)).awaitingSignature;
   assert.deepEqual([waiting.length, unsigned.count, unsigned.distinct_sponsor], [10, waiting.reduce((n, d) => n + d.pendingParties.length, 0), 10]);
+  const listed = (await runTool(ctx, 'get_overview', {})).awaiting_signature;
+  assert.deepEqual([listed.deals.length, listed.total_missing_signatures], [10, unsigned.count]);
   assert.match((await runTool(ctx, 'query_records', { collection: 'deals', where: [{ field: 'nope', op: 'eq', value: '1' }] })).error, /Unknown field/);
   for (const tool of ['get_overview', 'get_diagnosis', 'get_recent_changes', 'get_action_queue']) assert.ok(!(await runTool(ctx, tool, {})).error, tool);
   const count = async () => (await db.q('select count(*)::int as n from tasks'))[0].n;
