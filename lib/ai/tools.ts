@@ -4,7 +4,7 @@ import { insert, loadSnapshot, type Db } from '../db.ts';
 import * as m from '../metrics.ts';
 import { collections, historicalView } from '../historical.ts';
 import { TASK_TYPES } from '../actions-shared.ts';
-import { addDays, istDate, PARTY_LABEL } from '../format.ts';
+import { addDays, istDate, PARTIES, PARTY_LABEL } from '../format.ts';
 import type { Snapshot } from '../types.ts';
 
 type Row = Record<string, any>;
@@ -20,6 +20,12 @@ function liveCollections(s: Snapshot): Record<string, Row[]> {
   const byDeal = (dealId: string) => ref(orgOfDeal.get(dealId)?.id);
   const verified = new Set(s.contacts.filter(c => c.verification === 'verified').map(c => c.org_id));
   const ints = m.groupBy(s.interactions, i => i.org_id);
+  // Verbal agreements have no signature rows yet, so every awaiting deal gets all five; elsewhere only real signatures count.
+  const signatureRows = () => {
+    const waiting = m.totals(s).awaitingSignature, ids = new Set(waiting.map(d => d.deal.id));
+    return [...s.signatures.filter(r => r.signed_at && !ids.has(r.deal_id)),
+      ...waiting.flatMap(d => PARTIES.map(party => s.signatures.find(r => r.deal_id === d.deal.id && r.party === party) ?? { deal_id: d.deal.id, party, signed_at: null }))];
+  };
   return {
     organizations: s.organizations.map(o => {
       const l = ints.get(o.id) ?? [], d = states.filter(x => x.deal.org_id === o.id);
@@ -31,7 +37,7 @@ function liveCollections(s: Snapshot): Record<string, Row[]> {
     receipts: s.receipts.map(r => ({ ...r, ...byDeal(r.deal_id) })),
     invoices: s.invoices.map(r => ({ ...r, ...byDeal(r.deal_id) })),
     proposals: s.proposals.map(r => ({ ...r, ...byDeal(r.deal_id) })),
-    signatures: s.signatures.map(r => ({ ...r, party: PARTY_LABEL[r.party], signed: !!r.signed_at, ...byDeal(r.deal_id) })),
+    signatures: signatureRows().map(r => ({ ...r, party: PARTY_LABEL[r.party], signed: !!r.signed_at, ...byDeal(r.deal_id) })),
     approval_questions: s.blockers.map(r => ({ ...r, resolved: !!r.resolved_at, ...byDeal(r.deal_id) })),
     interactions: s.interactions.map(r => ({ ...r, date: istDate(r.occurred_at), ...ref(r.org_id) })),
     contacts: s.contacts.map(r => ({ ...r, ...ref(r.org_id) })),
@@ -97,7 +103,7 @@ export function declarations(dataset: ToolContext['dataset']) {
   return [
     { name: 'get_overview', description: 'Money totals (proposed, signed, received, contractual projection, gap), every sponsor instalment due after festival opening with its total, funnel and targets, under the dashboard filters unless overridden.', parameters: obj({ scenario: { type: 'STRING', enum: ['base', 'stretch'] }, lane: S('lane id'), initiative: S('initiative id'), owner: S('owner id'), ignore_dashboard_filters: { type: 'BOOLEAN' } }) },
     { name: 'get_diagnosis', description: 'Bottlenecks with record ids, 30-day period comparison, weekly trend, the five initiatives with leading KPI, rule result, ranking factors and capacity.', parameters: obj({}) },
-    { name: 'query_records', description: 'Filter, group, count and sum live records. Collections: organizations, deals, installments, receipts, invoices, proposals, signatures, approval_questions, interactions, contacts, deliverables, tasks, expenses, owners, targets, decisions, initiatives. Call with limit 1 to discover field names.', parameters: querySchema },
+    { name: 'query_records', description: 'Filter, group, count and sum live records. Collections: organizations, deals, installments, receipts, invoices, proposals, signatures (signed=false rows are every missing signature on deals awaiting an MoU, verbal agreements included), approval_questions, interactions, contacts, deliverables, tasks, expenses, owners, targets, decisions, initiatives. Call with limit 1 to discover field names.', parameters: querySchema },
     { name: 'get_sponsor', description: 'Full timeline, deal, payment schedule, receipts, signatures, questions, deliverables, tasks and recorded changes for one sponsor, by name or org id or deal id.', parameters: obj({ name: S('sponsor name, org id or deal id') }, ['name']) },
     { name: 'get_recent_changes', description: 'Audit log of saved edits, newest first, each with before/after values and its exact effect on signed, received and opening-day projection. Use this for any "what changed / why did it drop" question.', parameters: obj({ limit: N('max 30') }) },
     { name: 'get_action_queue', description: 'Computed operational queue, optionally for one owner id.', parameters: obj({ owner_id: S('owner id') }) },

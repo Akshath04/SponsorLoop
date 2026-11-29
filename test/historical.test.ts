@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { historicalView, importNotes, collections } from '../lib/historical.ts';
-import { openDb, initDb } from '../lib/db.ts';
+import { openDb, initDb, loadSnapshot } from '../lib/db.ts';
+import { totals } from '../lib/metrics.ts';
 import { runTool, declarations } from '../lib/ai/tools.ts';
 
 test('historical import deduplicates exact retries only', () => {
@@ -33,6 +34,9 @@ test('copilot tools: historical is read-only; live tools compute and never write
   assert.match((await runTool(ctx, 'get_sponsor', { name: 'Nimbus Forge' })).receipts_note, /No receipt/);
   const q = await runTool(ctx, 'query_records', { collection: 'deals', where: [{ field: 'stage', op: 'eq', value: 'signed' }], sum_field: 'signed_cash' });
   assert.deepEqual([q.count, q.sum_signed_cash], [26, 12600000]);
+  const unsigned = await runTool(ctx, 'query_records', { collection: 'signatures', where: [{ field: 'signed', op: 'eq', value: 'false' }], distinct_field: 'sponsor' });
+  const waiting = totals(await loadSnapshot(db.q)).awaitingSignature;
+  assert.deepEqual([waiting.length, unsigned.count, unsigned.distinct_sponsor], [10, waiting.reduce((n, d) => n + d.pendingParties.length, 0), 10]);
   assert.match((await runTool(ctx, 'query_records', { collection: 'deals', where: [{ field: 'nope', op: 'eq', value: '1' }] })).error, /Unknown field/);
   for (const tool of ['get_overview', 'get_diagnosis', 'get_recent_changes', 'get_action_queue']) assert.ok(!(await runTool(ctx, tool, {})).error, tool);
   const count = async () => (await db.q('select count(*)::int as n from tasks'))[0].n;
