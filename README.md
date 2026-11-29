@@ -193,15 +193,16 @@ For Vercel, import the repository, provision a compatible Postgres database such
 
 ## 8. Tools, reuse and verification
 
-| Tool | Role |
-| --- | --- |
-| Next.js, React, TypeScript | Application and server routes |
-| Postgres, PGlite; Neon | Database access and hosted storage |
-| Vercel | Hosting |
-| Gemini REST API | Embedded AI analyst |
-| Google Stitch | Visual direction: typography, colour, density and money treatment |
-| ChatGPT | Strategy planning and specification |
-| Claude Code | Implementation, tests and documentation |
+| Tool and source | Plan | Role |
+| --- | --- | --- |
+| [Next.js](https://nextjs.org), [React](https://react.dev), [TypeScript](https://www.typescriptlang.org) | Open source | Application and server routes |
+| [postgres](https://github.com/porsager/postgres) driver, [PGlite](https://pglite.dev) | Open source | Database access and local database |
+| [Neon](https://neon.tech) | Free | Hosted Postgres |
+| [Vercel](https://vercel.com) | Free | Hosting |
+| [Gemini API](https://ai.google.dev/gemini-api/docs/function-calling) | Free tier | Embedded AI analyst |
+| [Google Stitch](https://stitch.withgoogle.com) | Free | Visual direction: typography, colour, density and money treatment |
+| [ChatGPT](https://chatgpt.com) | Plus | Strategy planning and specification |
+| [Claude Code](https://claude.com/claude-code) | Max | Implementation, tests and documentation |
 
 Open-source libraries and the supplied assignment rows were reused. Stitch design tokens were adapted; screens, calculation rules, import, validation, AI tools and interface code were implemented for this project. Charts use handwritten SVG and CSS.
 
