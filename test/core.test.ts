@@ -2,6 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb, initDb, resetScenario, loadSnapshot, type Db } from '../lib/db.ts';
 import { mutate } from '../lib/actions.ts';
+import { runTool } from '../lib/ai/tools.ts';
 import { totals, funnel, actionQueue, initiativeSummaries } from '../lib/metrics.ts';
 
 let db: Db;
@@ -35,6 +36,13 @@ test('demo: splitting 10L moves exactly 5L past opening, signed and received unc
   assert.equal(b.received, a.received);
   assert.deepEqual(r.impact, { signed: 0, received: 0, projection: -5 * L });
   assert.match(s.audit_events[0].summary, /payment schedule changed/);
+  // The hosted driver stores these as JSON strings; screens need objects back.
+  await db.q('update audit_events set before = to_jsonb(before::text), after = to_jsonb(after::text), impact = to_jsonb(impact::text)');
+  const [e] = (await snap()).audit_events;
+  assert.deepEqual(e.impact, r.impact);
+  assert.equal(e.before.contract_cash, 10 * L);
+  const [c] = (await runTool({ db, dataset: 'techfest', filters: {}, conversationId: 'c', proposals: [] }, 'get_recent_changes', {})).changes;
+  assert.deepEqual([c.total_projection_before, c.total_projection_after], [a.projection, b.projection]);
 });
 
 test('invoices, tasks and due dates do not become money', async () => {

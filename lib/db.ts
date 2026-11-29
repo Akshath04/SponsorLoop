@@ -74,5 +74,7 @@ export async function loadSnapshot(q: Q, datasetId = DATASET_ID): Promise<Snapsh
   const [row] = await q(`select json_build_object('dataset', (select row_to_json(d) from datasets d where d.id = $1), ${TABLES.map(part).join(', ')}) as s`, [datasetId]);
   const s = typeof row.s === 'string' ? JSON.parse(row.s) : row.s;
   if (!s.dataset) throw new Error(`Unknown dataset ${datasetId}`);
+  // The postgres driver stores our pre-stringified jsonb as a JSON string (PGlite does not), so hosted rows need parsing.
+  for (const e of s.audit_events) for (const k of ['before', 'after', 'impact']) if (typeof e[k] === 'string') e[k] = JSON.parse(e[k]);
   return s;
 }
