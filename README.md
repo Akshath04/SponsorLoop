@@ -1,177 +1,216 @@
 # SponsorLoop: Sponsorship Growth Center
 
-A cash-first command center for a hypothetical **Techfest IIT Madras** (Chennai) sponsorship team. Built for Challenge B, *Sponsorship Growth: maximise the sponsorship cash collected before the festival*.
+**RISA Labs Growth APM assignment · Challenge B: Sponsorship Growth**  
+**Akshath M · IIT Madras**  
+**Festival scenario:** Techfest IIT Madras, Chennai; six-month planning window
 
-It keeps four kinds of money apart: **proposed**, **signed** (MoU fully signed), **projected by opening** (contractual schedule) and **actually received**.
+SponsorLoop is a working command center for increasing **sponsorship cash received before festival opening**. It distinguishes a prospect's estimated value, a fully signed cash commitment, a contractual opening-day projection, and money actually received. Only cash counts toward the target; in-kind support is tracked separately.
 
-- **Live demo:** https://sponsorloop-eta.vercel.app (simulated data; anyone can edit or reset it)
-- [Demo walkthrough](docs/DEMO.md)
+- **Live product:** https://sponsorloop-eta.vercel.app
+- **Evaluator walkthrough:** [docs/DEMO.md](docs/DEMO.md), about six minutes
+- **Scenario:** ₹1.20Cr base opening-day cash; ₹1.68Cr stretch opening-day cash
+- **Demo data:** Simulated and publicly editable. Use **Reset scenario** before the walkthrough. Do not enter real sponsor information.
 
-## Quick start
+## 1. Research and evidence
 
-Needs Node 22.18 or newer.
+This plan combines operating experience, a pseudonymised deal-size benchmark, and the fictional dataset supplied with the assignment. It does **not** claim new sponsor interviews, external market sizing, or measured causal effects.
+
+| Input | What it shows | Evidential limit |
+| --- | --- | --- |
+| Recalled prior IIT Madras festival tenure | Approximately 330 organisations contacted; 35 sponsors, including 23 returners; about ₹1.60Cr confirmed cash and ₹1.20Cr received by opening; roughly ₹10–20k annual acquisition spend | Recalled, unaudited figures; expense records unavailable |
+| [Deal-size benchmark](data/cr-benchmark.json) | 35 cash amounts total ₹1,68,29,500; median ₹4L; mean about ₹4.81L; five largest contribute about 39% | Identities replaced, but distinctive amounts may still be recognisable; incomplete MoU and payment columns cannot establish collection timing |
+| [CampusFest 2025](data/risa-raw.json) | Fictional assignment dataset: 180 brands, 24 confirmed partnerships, of which 20 report ₹20L cash value and four report ₹2.4L in-kind value | Partner confirmation does not establish a signed MoU or bank receipt; its conversion rates are not used to forecast Techfest |
+
+The workbook total of ₹1.68295Cr and the rounded recollection of ₹1.60Cr differ. The **base signed-value assumption uses the rounded recollection**. The numerical similarity between the workbook total and the ₹1.68Cr stretch *cash* target is coincidental; the stretch cash target is derived from ₹2.10Cr signed value and 80% collection.
+
+In the supplied CampusFest records, confirmed partnerships are associated with warm introductions, inbound interest and creator referrals; broad email, LinkedIn and revival campaigns show no confirmed partnerships at the dataset's end date. This supports testing warm routes first, but it is an association in fictional records, not proof that the channel caused conversion. The app interprets a conversation as a reply or held meeting and a proposal as a recorded `proposal_sent` history state. It keeps the funnel nested by distinct brand; records that skip a stage are disclosed separately. Exact duplicate import retries are removed at read time (three interactions, one qualification and two opportunity-history rows, with no conflicting IDs).
+
+## 2. Assumptions
+
+| Variable | Base | Stretch | Basis |
+| --- | ---: | ---: | --- |
+| Planning period | 6 months | 6 months | Chosen for the festival cycle |
+| Team | 2 cores, 9 corporate-relations heads, 18 coordinators | Same | Operating design |
+| Acquisition budget | ₹15,000 | ₹15,000 | Within recalled ₹10–20k; spending is not audited |
+| Prospects | 330 | 390 | Base recollection; stretch scenario |
+| Conversations | 116 | 140 | Model assumption |
+| Proposals | 70 | 84 | Model assumption |
+| Fully signed MoUs | 35 | 42 | Base recollection; stretch scenario |
+| Mean signed cash per MoU | About ₹4.57L | ₹5.00L | ₹160L / 35; stretch assumption |
+| Signed cash | ₹1.60Cr | ₹2.10Cr | Deal count × mean deal |
+| Share received by opening | 75% | 80% | Base follows the recollection; five-point improvement assumed |
+| Cash received by opening | **₹1.20Cr** | **₹1.68Cr** | Signed cash × collection share |
+
+Intermediate funnel counts, source mix, incremental value from the five initiatives, and stretch conversion are planning assumptions, not historical measurements. No head-hour estimates are available; “cash per person” is a coarse allocation proxy.
+
+## 3. Detailed calculations
+
+### 3.1 Complete funnel
+
+| Stage | Base | Base stage conversion | Stretch | Stretch stage conversion |
+| --- | ---: | ---: | ---: | ---: |
+| Prospects | 330 | — | 390 | — |
+| Conversations | 116 | 116 / 330 = 35.2% | 140 | 140 / 390 = 35.9% |
+| Proposals | 70 | 70 / 116 = 60.3% | 84 | 84 / 140 = 60.0% |
+| Signed MoUs | 35 | 35 / 70 = 50.0% | 42 | 42 / 84 = 50.0% |
+| Signed cash | ₹160L | 35 × ₹4.5714L | ₹210L | 42 × ₹5L |
+| Opening-day cash | ₹120L | ₹160L × 75% | ₹168L | ₹210L × 80% |
+
+The stretch requires 60 more prospects (18.2%), seven more signed MoUs, a mean deal 9.4% larger, and collection five percentage points higher. It holds the modeled middle-stage conversion rates roughly steady.
+
+### 3.2 Base case by sponsor source
+
+Each organisation belongs to one primary source, preventing duplicate counting. Prioritise a credible contact, a clear sponsor motivation, suitable festival inventory, and an approval path that can finish before opening.
+
+| Source | Sponsor motivation | Prospects | Conversations | Proposals | Signed | Mean deal | Signed cash |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Returning sponsors | Existing ties, hiring, relevant upgrades | 30 | 27 | 25 | 23 | ₹4L | ₹92L |
+| Warm and inbound | Visibility, hiring, event ownership | 35 | 20 | 10 | 4 | ₹5L | ₹20L |
+| Embassies and cultural institutions | Cultural reach, institutional association | 40 | 14 | 6 | 2 | ₹3L | ₹6L |
+| Banks and public-sector undertakings | Accounts, loans, visibility, IIT Madras association | 65 | 16 | 8 | 2 | ₹8L | ₹16L |
+| Comparable-festival sponsors | Demonstrated festival spending | 100 | 22 | 10 | 2 | ₹7L | ₹14L |
+| Research-conference fit | Topic relevance and event ownership | 60 | 17 | 11 | 2 | ₹6L | ₹12L |
+| **Total** | | **330** | **116** | **70** | **35** | **₹4.57L** | **₹160L** |
+
+The source allocation is a scenario, not an observed channel breakdown. Returning sponsors account for ₹92L / ₹160L = **57.5% of base signed value**, creating concentration risk.
+
+### 3.3 Bridge from base to stretch
+
+```text
+Base opening cash                                             ₹120.0L
+Additional signed value: (₹210L − ₹160L) × 75%                +₹37.5L
+Faster collection: (80% − 75%) × ₹210L                        +₹10.5L
+Stretch opening cash                                           ₹168.0L
+```
+
+The ₹10.5L collection improvement depends on actually signing ₹210L. If signed value remains ₹160L, five additional collection points yield ₹8L.
+
+### 3.4 Five initiatives that account for the ₹48L bridge
+
+| Initiative | Added signed value | Added opening cash | Heads + coordinators | Cash per assigned person | Budget |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Returning sponsor renewal and upgrade sprint | ₹13L | ₹13L × 75% = ₹9.75L | 2 + 4 | ₹1.63L | ₹2k |
+| Invoice and collection sprint | ₹0 | 5% × ₹210L = ₹10.50L | 1 + 2 | ₹3.50L | ₹2k |
+| Warm and inbound response desk | ₹14L | ₹14L × 75% = ₹10.50L | 1 + 2 | ₹3.50L | ₹1k |
+| Approval-ready proposal kit | ₹11L | ₹11L × 75% = ₹8.25L | 3 + 6 | ₹0.92L | ₹4k |
+| Verified-contact prospecting | ₹12L | ₹12L × 75% = ₹9.00L | 2 + 4 | ₹1.50L | ₹6k |
+| **Total** | **₹50L** | **₹48.00L** | **9 + 18** | | **₹15k** |
+
+The four selling initiatives receive mutually exclusive credit for additional signed value at 75% collection. The collection initiative receives only the extra five points on the resulting ₹210L. These are scenario estimates, not experimentally measured uplifts.
+
+### 3.5 Sensitivity
+
+| Stretch lever missing | Calculation | Opening cash |
+| --- | --- | ---: |
+| No extra deal count: 35 deals at ₹5L | 35 × ₹5L × 80% | ₹1.40Cr |
+| No deal-size gain: 42 deals at the base mean | 42 × (₹160L / 35) × 80% | ₹1.536Cr |
+| No collection improvement | ₹210L × 75% | ₹1.575Cr |
+
+Within these one-variable scenarios, deal count has the largest effect. These cases hold the other stretch inputs fixed; they are not probability forecasts.
+
+## 4. Product data and metric definitions
+
+| Data | Origin and treatment |
+| --- | --- |
+| Editable Techfest operating scenario | Invented organisations, contacts, interactions, deals, schedules, receipts and tasks generated by [lib/seed.ts](lib/seed.ts). As seeded on 29 Nov 2026: 330 prospects, 26 fully signed MoUs, ₹1.26Cr signed, ₹55.75L received, ₹1.11Cr projected, ₹9L below the ₹1.20Cr base target. These are **demo records**, not historical performance. |
+| CampusFest 2025 | Supplied fictional assignment data imported by [scripts/import_risa.py](scripts/import_risa.py) into [data/risa-raw.json](data/risa-raw.json), with source hash; displayed read-only and date-filtered. Reported partnership value is not cash collected. |
+| Prior-tenure amount benchmark | [data/cr-benchmark.json](data/cr-benchmark.json); 35 amounts only, not included in the simulated scenario totals. |
+| Recalled operating figures | Unaudited planning anchor described in Section 1; no real agreements, contacts, emails or sponsor logos are included. |
+
+[lib/metrics.ts](lib/metrics.ts) supplies the dashboard and the analyst's data tools:
+
+- **Proposed:** estimated cash value on open deals. It is a pipeline estimate.
+- **Signed:** cash contract value only after all five required signatories have recorded signatures, excluding cancelled deals. Signatories are the sponsor's legal and authorised representatives plus three IIT Madras signatories.
+- **Received:** posted cash receipts less refunds and reversals. An invoice, instalment, or completed task is not a receipt.
+- **Contractual opening-day projection:** received cash plus unpaid signed instalments due by or on the festival opening date. Receipts settle oldest due instalments first. This is a schedule-based projection, **not a guarantee**; the product also shows a figure excluding overdue and uninvoiced flagged amounts.
+- **Gap:** chosen cash target minus the projection. In-kind value is excluded.
+- **Funnel:** nested groups of distinct organisations; the date filter selects records by date added.
+- **Spend:** entered expenses only. No recorded expenses means **unknown**, not zero.
+
+Worked example: Nimbus Forge Technologies has a signed ₹10L deal with ₹10L due 15 Dec 2026. Change its schedule to ₹5L due 15 Dec and ₹5L due 20 Jan 2027, after the 3 Jan 2027 opening. The projection falls from ₹1.11Cr to ₹1.06Cr, exactly ₹5L. Signed value stays ₹1.26Cr and received value stays ₹55.75L. The edit persists after reload.
+
+## 5. Prioritisation and operating decisions
+
+Rank initiatives by likely cash before opening, confidence from relationships or evidence, and opportunity cost in team time. This is a judgement ranking, **not** a calibrated weighted score. The live app separately recomputes suggestions from urgency, cash per assigned person, evidence quality and the preset order; it shows its factors and lets the team accept or dismiss with a reason.
+
+| Rank | Initiative and decision | Timing | Main uncertainty |
+| ---: | --- | --- | --- |
+| 1 | Renew and thoughtfully upgrade returning sponsors; keep the previous package if an upgrade fails | Months 1–3 | Upgrade pitch could slow a dependable renewal |
+| 2 | Send invoices within 1–2 days after full MoU signing; the deal-owning head follows up on payment | First signed MoU through opening | Sponsor payment terms may remain after opening |
+| 3 | Respond promptly to warm/inbound interest and identify the budget decision-maker | Months 1–6 | Warm lead volume is finite |
+| 4 | Prepare reusable answers to approval and legal questions, with a named approver and next step | Prepare month 1; use months 2–5 | Sponsor-side approval remains outside team control |
+| 5 | Pilot verified-contact prospecting, including research-conference fits, before expanding | Months 1–4 | Cold response may be poor |
+
+Deprioritise broad untargeted cold outreach, weaker event pitches beyond the research conference, and deals payable only after the festival **for this opening-day cash goal**. In-kind support can reduce costs but cannot satisfy the cash metric.
+
+The submitted slide rules use first-cohort management checks: seven or more conversations among ten returning sponsors by week four; invoicing every signed MoU within two days and seeking at least 75% due before opening; one-workday inbound response and three qualified calls among ten enquiries; escalation of high-value approval blocks after seven idle days; and eight meaningful conversations among a 40-company, two-week prospecting pilot. Small cohorts guide action, not statistical proof. Monthly planning, weekly blocker checks and daily closing reviews near opening support execution.
+
+The app's **automatic** initiative indicators are narrower and have editable cohort sizes and cut-offs: tailored renewal proposals (first ten); timely invoices (eligible MoUs); warm meetings (first ten); approval clarity (first ten); and verified-contact conversations (first 40). These indicators do **not** exactly implement every slide rule. Before a full cohort the app says “Continue test”; “Stop” pauses a tactic, not sponsor obligations.
+
+## 6. What the product does
+
+| Requirement | Product surface |
+| --- | --- |
+| Measure | Performance: funnel and stage denominators, targets versus actuals, weekly trend, initiative metrics, recorded budget/spend, owner workload and filters |
+| Diagnose | Today and Performance: overdue payments, signature and approval bottlenecks, at-risk projection, change log and linked underlying records; thin comparisons report insufficient data |
+| Decide | Campaigns & Decisions: five initiatives, test cohorts, adjustable thresholds, resource warnings, visible ranking factors and decision log |
+| Execute | Sponsor Pipeline and Execution: contacts and interactions, proposals, blockers, five signatures, invoices, instalments, receipts, deliverables, tasks and owners |
+| Embedded AI | Data-backed analyst side panel with follow-up questions, visible tool lookups and task preview requiring **Confirm** before saving |
+
+Writes are validated and run in serialised database transactions with an audit event recording effects on signed, received and projected cash. The app rejects, among other invalid entries, instalment totals that differ from the contract, overpayments, duplicate bank references, future-dated receipts, invoices before full signature and manually asserted “signed” stages.
+
+The AI calls Gemini on the server via [lib/ai/gemini.ts](lib/ai/gemini.ts). It uses read tools in [lib/ai/tools.ts](lib/ai/tools.ts) for the same current records and calculations as the dashboard, including a no-save schedule what-if and task preview. It cannot edit money, stages or payment records, or send outreach. The historical dataset is read-only. The model retrieves current app data through tools; it is not fine-tuned on the dataset. Its answer displays **Data used** and should distinguish observation from inference and say when receipt or causal evidence is unavailable.
+
+**Complete workflow:** split the demo payment → see a ₹5L projection drop → ask why → ask what to do → review a task preview → click Confirm → see the saved task in Execution → ask whether the sponsor paid → receive “no receipt has been recorded.” Switch to CampusFest and ask for bank receipts to see “receipt data unavailable.”
+
+AI safeguards include preformatted rupee fields, warnings for monetary figures absent from looked-up data, filtering invented record links, and correcting unsupported claims that a task preview was made. These checks are incomplete: a correct new calculation may be flagged and a real number can still be attached to the wrong label. Review the supporting records.
+
+## 7. Setup and deployment
+
+Requires **Node.js 22.18 or newer**.
 
 ```bash
+git clone https://github.com/Akshath04/SponsorLoop.git
+cd SponsorLoop
 npm install
 npm run build
 npm start          # http://localhost:3000
-npm test           # calculation, validation, import and AI-loop tests
-npm run seed       # optional: restore the simulated scenario
+npm test           # automated suite
+npm run seed       # optional: reset simulated data; stop the app first
 ```
 
-With no configuration the app uses an embedded Postgres ([PGlite](https://pglite.dev)) stored in `.data/`, creating and seeding it on first use. Stop the app before running `npm run seed` locally (PGlite allows one process).
+With no environment configuration, the application uses PGlite in `.data/` and creates/seeds the local database on first use. Stop the server before `npm run seed` because local PGlite permits one process on the data directory.
 
-For the AI analyst, copy `.env.example` to `.env.local` and set `GEMINI_API_KEY` (from [Google AI Studio](https://aistudio.google.com/apikey)). Without a key the analyst says it is not configured; it never returns scripted answers. Everything else works.
+To use the analyst, copy `.env.example` to `.env.local` and set `GEMINI_API_KEY`. Without a key, the app still works but the analyst reports that it is unconfigured; it does not return scripted answers. `GEMINI_MODEL` optionally overrides the configured default, with a backup model in code. Keep `.env.local` out of version control.
 
-### Hosting
+| Variable | Requirement | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | Hosted deployments | Postgres connection; unset locally uses PGlite. A local URL pointing to production will modify live records. |
+| `GEMINI_API_KEY` | AI only | Server-side Gemini access |
+| `GEMINI_MODEL` | Optional | Overrides the default model |
 
-The live demo runs on Vercel with a free **Neon** Postgres database. Any Postgres works.
+For Vercel, import the repository, provision a compatible Postgres database such as Neon and set `DATABASE_URL`; add `GEMINI_API_KEY` for AI. The first request creates and seeds tables. The deployed instance currently builds from `Praveen-ghostProtocol/SponsorLoop`, so deployment changes must be synced with that fork. The schema enables Postgres row-level security without public policies, but the **app itself has no user authentication**; the server's database credentials still allow anyone using the public UI to change the demo scenario.
 
-1. Import the repository in Vercel.
-2. Add a database (Vercel **Storage** → Neon, or any provider) so that `DATABASE_URL` is set. Add `GEMINI_API_KEY`; `GEMINI_MODEL` is optional.
-3. Deploy. On the first request the app creates its tables and loads the simulated scenario. `npm run seed` restores it from your machine.
+## 8. Tools, reuse and verification
 
-Row-level security is enabled with no policies, so on Supabase the public REST API cannot read the tables. The production deployment builds from a fork (`Praveen-ghostProtocol/SponsorLoop`), so push to both repositories or sync the fork.
+| Tool | Role |
+| --- | --- |
+| Next.js, React, TypeScript | Application and server routes |
+| Postgres, PGlite; Neon | Database access and hosted storage |
+| Vercel | Hosting |
+| Gemini REST API | Embedded AI analyst |
+| Google Stitch | Visual direction: typography, colour, density and money treatment |
+| ChatGPT | Strategy planning and specification |
+| Claude Code | Implementation, tests and documentation |
 
-Never commit `.env.local`.
+Open-source libraries and the supplied assignment rows were reused. Stitch design tokens were adapted; screens, calculation rules, import, validation, AI tools and interface code were implemented for this project. Charts use handwritten SVG and CSS.
 
-## What it does
+The repository currently contains **17** automated `node:test` cases across four files (7 core, 4 historical, 3 money/guard, 3 AI tests). They cover seeded totals, the ₹5L demo change, validation, receipts/refunds, signatures, confirmation-only task creation, historical deduplication and date filtering, data tools, model calls with a stubbed network, and backup-model switching. Using Claude Code, the payment split and main edit forms were checked in a local production build, and Confirm was checked in a local copy. Live checks included the payment change and task creation through the API, and later three read-only AI questions. AI answers vary, so these are spot checks. Task-preview wording changed after the live task check and has not been retested with live Gemini.
 
-| Requirement | Where |
-|---|---|
-| Measure | **Performance**: distinct-organisation funnel, target vs actual, conversions with denominators, weekly trend, initiative KPIs, budget vs recorded spend, owner workload, filters |
-| Diagnose | **Today** findings and **Performance** bottlenecks, 30-day comparison (shows "insufficient data" when thin), change log with the money effect of each edit; every finding opens its records |
-| Decide | **Campaigns & Decisions**: five initiatives, KPI test cohorts, editable scale/stop thresholds, visible ranking factors, accept or dismiss with a reason, capacity and budget warnings |
-| Execute | **Pipeline** sponsor records and **Execution**: interactions, proposals, approval questions, signatures, invoices, instalments, receipts, deliverables, tasks |
-| AI analyst | Side panel: Gemini function calling over the same calculation code; tasks only after **Confirm** |
+## 9. Known limitations
 
-## The scenario and target model
+**Strategy:** The historical figures are recalled and unaudited, the workbook total differs, and the middle funnel, source mix, stretch case and initiative uplifts are assumptions. Sponsor-pool sizes and willingness to pay have no independent market study. Cash per person does not measure hours; causal uplift would require a comparison design. Some slide test rules remain manual.
 
-**City:** Chennai. The planning benchmark is a prior IIT Madras festival, so team shape, sponsor types, approval chain and sales process can be grounded in operating experience and not guessed. Team: 2 cores, 9 corporate-relations heads, 18 coordinators, six months.
+**Product:** No authentication or access control is provided to the public demo; anyone can edit or reset its simulated records. The selected “I am …” actor is only a label. The scenario clock is fixed at 29 Nov 2026. Projection trend applies current schedules to past weeks, though the audit log retains edit effects. Workload counts items rather than hours. The browser loads the whole scenario and is suitable for hundreds, not very large sponsor datasets. AI conversations persist server-side but are not reloaded in the UI after refresh. Do not enter real sponsor data.
 
-| | Base | Stretch | Calculation |
-|---|---:|---:|---|
-| Prospects | 330 | 390 | |
-| Conversations | 116 | 140 | 35.2% / 35.9% of prospects |
-| Proposals | 70 | 84 | 60% of conversations |
-| Signed MoUs | 35 | 42 | 50% of proposals |
-| Average signed deal | ₹4.57L | ₹5.00L | |
-| Signed cash | ₹1.60Cr | ₹2.10Cr | deals × average |
-| Share received by opening | 75% | 80% | |
-| **Cash by opening** | **₹1.20Cr** | **₹1.68Cr** | signed × share |
-
-**Evidence status**
-
-- **Recalled history (not audited):** about 330 companies contacted, 35 sponsors, 23 of them returning, about ₹1.60Cr confirmed cash and about ₹1.20Cr received by opening. About ₹10–20k a year was spent on sponsor acquisition; no expense records exist.
-- **Assumptions:** conversation and proposal counts, the six-month plan, all stretch figures, source allocations, a ₹15,000 acquisition budget.
-- **Document discrepancy:** the source tenure workbook has 35 cash entries totalling ₹1.68Cr (median ₹4L). The plan keeps the rounded ₹1.60Cr recollection. The workbook's payment and MoU-status columns are incomplete, so they were not used for collection rates or timing.
-
-### Base-case source allocation (all assumptions)
-
-| Lane (outreach order) | Prospects | Conversations | Proposals | Signed | Signed cash |
-|---|---:|---:|---:|---:|---:|
-| Returning sponsors | 30 | 27 | 25 | 23 | ₹92L |
-| Warm and inbound | 35 | 20 | 10 | 4 | ₹20L |
-| Embassies and cultural institutions | 40 | 14 | 6 | 2 | ₹6L |
-| Banks and PSUs | 65 | 16 | 8 | 2 | ₹16L |
-| Comparable-festival sponsors | 100 | 22 | 10 | 2 | ₹14L |
-| Research-conference fit | 60 | 17 | 11 | 2 | ₹12L |
-| **Total** | **330** | **116** | **70** | **35** | **₹160L** |
-
-Each organisation has one primary lane, so nothing is counted twice.
-
-### Five bets and prioritisation
-
-The stretch adds ₹48L of cash: ₹50L more signed × 75% = ₹37.5L, plus 5% × ₹210L = ₹10.5L from faster collection.
-
-| Priority | Initiative | Extra signed | Extra opening cash | Team, budget |
-|---|---|---:|---:|---|
-| 1 | Renewal and upgrade sprint | ₹13L | ₹9.75L | 2 heads, 4 coordinators, ₹2k |
-| 2 | Invoice and collection sprint | none | ₹10.5L | 1 head, 2 coordinators, ₹2k |
-| 3 | Warm and inbound response desk | ₹14L | ₹10.5L | 1 head, 2 coordinators, ₹1k |
-| 4 | Approval-ready proposal kit | ₹11L | ₹8.25L | 3 heads, 6 coordinators, ₹4k |
-| 5 | Verified-contact prospecting (incl. research conference) | ₹12L | ₹9L | 2 heads, 4 coordinators, ₹6k |
-
-These are scenario estimates, not measured lift. **Framework:** the seeded order reflects relationship strength, cash reachable before opening and effort. The live ranking sorts by urgency, then (flagged value + planned cash not yet projected) per person, then evidence quality, then seeded order, with each factor displayed. **Deprioritised:** broad cold outreach and event pitches other than the research conference (poor replies and high effort in prior experience); deals payable only after the festival; in-kind support as a route to the cash target. Live data can overturn these.
-
-### Thresholds (proposed management rules)
-
-| Initiative | Cohort and measure | Scale | Change | Stop the tactic |
-|---|---|---|---|---|
-| Renewal | Proposals in first 10 approached | ≥7 | 5–6 | ≤4 |
-| Collection | % of eligible MoUs invoiced within 2 days | ≥90% | 61–89% | ≤60% |
-| Warm desk | Meetings from first 10 leads | ≥6 | 4–5 | ≤3 |
-| Approval kit | First 10 approval-heavy proposals with a named approver and dated next step (or signed) | ≥8 | 5–7 | ≤4 |
-| Verified contacts | Qualified conversations from first 40 companies | ≥10 | 6–9 | ≤5 |
-
-Below a full cohort the rule says "Continue test". These checks redirect effort; samples this small prove nothing statistically.
-
-## Metric definitions
-
-One module, [`lib/metrics.ts`](lib/metrics.ts), serves the screens and the AI tools.
-
-- **Signed:** all five signatures recorded (sponsor legal, sponsor signatory, three IITM signatories) on or before the date, and not cancelled.
-- **Received:** receipts minus refunds and reversals.
-- **Opening-day projection:** received + unpaid signed instalments due on or before opening. Receipts settle the oldest instalment first. It is contractual, not guaranteed; a second figure excludes overdue and uninvoiced amounts.
-- **Gap:** scenario cash target − projection.
-- **Funnel:** nested cohorts of distinct organisations. The date filter selects organisations by date added.
-- **In-kind:** reported separately, never added to cash.
-- **Spend:** only recorded expenses; none recorded means unknown, not zero.
-
-Money is stored in whole rupees. Every write is validated, runs in one serialised transaction and records an audit event with its effect on signed, received and projected cash. Examples of rejected writes: instalments that don't add up to the contract, overpayment, duplicate bank references, future-dated receipts, invoices before signature and manual "signed" stages.
-
-## Data
-
-| Dataset | Source | Handling |
-|---|---|---|
-| Techfest operating scenario | Generated by [`lib/seed.ts`](lib/seed.ts) | **Simulated.** Every organisation, person, deal and payment is invented. Editable and resettable. At the as-of date (29 Nov 2026): 26 signed deals, ₹1.26Cr signed, ₹55.75L received, ₹1.11Cr projected, ₹9L short of base. |
-| CampusFest 2025 | Assignment's sponsor dataset (fictional), converted by [`scripts/import_risa.py`](scripts/import_risa.py) into [`data/risa-raw.json`](data/risa-raw.json) | Read-only file, rows unchanged, with source hash. Exact import retries removed at read time (3 interactions, 1 qualification, 2 opportunity versions; no conflicting IDs). 180 brands; 24 confirmed partnerships: 20 cash (₹20L), 4 in-kind (₹2.4L). No receipts or MoUs, so both show as unavailable. |
-| Deal-size benchmark | [`data/cr-benchmark.json`](data/cr-benchmark.json) | 35 amounts from a prior tenure with identities, stages, owners and dates removed. Pseudonymised, **not guaranteed anonymous**: an unusual amount could be recognised. |
-
-No original agreements, contacts, emails, logos or tenure documents are in this repository.
-
-CampusFest mapping: a conversation is a reply or a held meeting; a proposal is a `proposal_sent` history row; `partner_confirmed` is not treated as signed or paid; a selected date excludes later records. Its six campaigns are never mapped onto the five initiatives.
-
-## AI analyst
-
-[`lib/ai/gemini.ts`](lib/ai/gemini.ts) calls the Gemini REST API from the server. The default is `gemini-3.5-flash-lite`, with `gemini-3.1-flash-lite` as an automatic backup when the first is busy or rate-limited. In testing on 29 Nov 2026, `gemini-3.8-flash` on the free tier returned "high demand" errors and 60-second timeouts. The model can only see data through [`lib/ai/tools.ts`](lib/ai/tools.ts): overview, diagnosis, a generic filter/group/sum query, sponsor record, change log, action queue, a no-save payment what-if, and a task **preview**. Each answer shows the lookups and results it used. It has no tool that edits payments, receipts or stages, or sends messages. On the historical dataset it has read tools only.
-
-**Guards added after live testing found real errors:**
-
-| Seen in testing | Guard |
-|---|---|
-| ₹22.4L written as ₹2.24Cr | Rupee values reach the model pre-formatted; any rupee figure in an answer that is not in the looked-up data gets a visible warning (this also flags the model's own sums, even correct ones) |
-| Claimed task previews that did not exist | The model must correct itself; otherwise the app states that none was created |
-| Links to records that do not exist | Only links present in looked-up data stay clickable |
-| ₹20L of cash attributed to 24 partners instead of 20 | Self-describing field names |
-| "Yes" to a causal question | Prompt requires stating that the data cannot establish causation (instruction only, not enforced in code) |
-
-These reduce errors; they do not eliminate them. The warning checks that a figure exists in the data, not that it is attached to the right label.
-
-Company pitch research uses Google Search grounding. Per Google's model page, grounding is **not in the free tier**, so it needs a paid key. It shows nothing unless the response includes sources, and sends no app records.
-
-## Testing
-
-`npm test` runs 16 tests: seed totals; the ₹10L → ₹5L + ₹5L case (projection −₹5L, signed and received unchanged); invoices and tasks not becoming money; rejected writes; receipts and refunds; five-signature rule; confirm-only task creation; historical dedupe, totals and no future leakage; tool results; the analyst loop and model fallback with the network stubbed; and the money and link guards.
-
-Against real Gemini on a throwaway database: the five demo questions and three unfamiliar ones, rerun after each fix. Answers vary between runs, so this is spot-checking, not proof.
-
-Also checked by hand in a local production build: the payment split through the UI and after reload, the main edit forms, the over-capacity and overpayment messages, both datasets, and a 375px layout.
-
-**Not yet verified:** screen-reader behaviour and a second simultaneous browser session.
-
-## Known limitations
-
-- **No sign-in.** Anyone with the link can edit or reset the simulated scenario. "I am …" labels the actor and is not authentication. Don't enter real data.
-- The free tier allowed 15 model requests per minute for the default model in testing, and one question uses several, so rapid questioning can hit the limit. App rate limiting is per server instance only.
-- Lite models are less careful than larger ones. Model answers can be wrong; check the "Data used" panel. Prompts and retrieved scenario records are sent to Google, whose free tier may use them to improve its products.
-- The clock is fixed at the scenario's as-of date.
-- The projection trend applies today's saved schedules to past weeks; schedules are not versioned for point-in-time replay (the change log keeps before and after values).
-- No head-hours are recorded; workload counts open items.
-- Planned initiative uplift can't be measured against a counterfactual.
-- The browser loads the whole scenario at once, which suits hundreds of sponsors, not hundreds of thousands.
-- Each AI conversation is saved server-side but not reloaded after a page refresh.
-
-## Tools used
-
-Next.js, React and TypeScript; Postgres (Neon when hosted, PGlite locally) through `postgres`; Vercel hosting; plain CSS and hand-written SVG charts; Gemini API. The visual system (type, colour tokens, density, money treatments) came from a **Google Stitch** design generated for this project; the screens were implemented from its tokens, not exported markup. Planning used ChatGPT; implementation used Claude Code.
+**AI:** Answers vary and can be wrong even when tools return correct figures. The free-tier model can be overloaded or rate limited; each question may require several API requests and the app's limiter is per server instance. Prompt and retrieved demo records are transmitted to Google; check applicable terms before using non-demo data. Company pitch research with Google Search grounding is outside the included free-tier demonstration. Screen-reader behaviour and simultaneous browser sessions were not verified.

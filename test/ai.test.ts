@@ -34,3 +34,21 @@ test('tool calls run against live records and model parts are returned verbatim'
     await db.close();
   }
 });
+
+test('a busy model falls back to the backup model', async () => {
+  process.env.GEMINI_API_KEY = 'test-placeholder';
+  delete process.env.GEMINI_MODEL;
+  const db = await initDb(await openDb('', 'memory'));
+  const urls: string[] = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: any) => { urls.push(String(url)); return urls.length === 1 ? new Response('{}', { status: 503 }) : new Response(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Done.' }] } }] })); }) as typeof fetch;
+  try {
+    const r = await chat({ db, dataset: 'techfest', filters: {}, conversationId: 'c', proposals: [] }, [{ role: 'user', text: 'hi' }], context);
+    assert.equal(r.model, 'gemini-3.1-flash-lite');
+    assert.equal(urls.length, 2);
+  } finally {
+    globalThis.fetch = real;
+    delete process.env.GEMINI_API_KEY;
+    await db.close();
+  }
+});
